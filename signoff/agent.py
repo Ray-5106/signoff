@@ -7,8 +7,8 @@ tasks:
 
 - a reply without a tool call is an *offer* to finish, not the end of the run
   (office.py decides);
-- a failed model call is waited out for up to an hour, honouring the server's
-  own retry hint, instead of ending the task;
+- a failed model call is waited out for up to 45 minutes, honouring the
+  server's own retry hint, instead of ending the task;
 - the model can look at drawings, search the indexed documents and keep the
   requirements register;
 - every answer from a tool ends with the state of the job: time, files on

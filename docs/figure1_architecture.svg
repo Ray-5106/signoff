@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 760" width="1200" height="760" font-family="Inter, DejaVu Sans, sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#666666" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></marker>
+  </defs>
+  <rect width="1200" height="760" fill="#ffffff"/>
+  <text x="44" y="56" font-size="26" font-weight="700" fill="#191919">No work leaves without a sign-off</text>
+  <text x="44" y="86" font-size="16" fill="#666666">Plain code decides when a task ends. The model can only offer to finish.</text>
+  <g font-size="14" fill="#191919">
+    <rect x="850" y="40" width="18" height="18" rx="4" fill="#257de0"/><text x="876" y="54">Uses the model</text>
+    <rect x="850" y="68" width="18" height="18" rx="4" fill="#efefef" stroke="#b9b9b9"/><text x="876" y="82">Plain code, no tokens</text>
+  </g>
+
+  <!-- main lane -->
+  <g stroke="#666666" stroke-width="1.6" fill="none" marker-end="url(#a)">
+    <path d="M180 262 H214"/><path d="M364 262 H398"/><path d="M598 262 H632"/><path d="M772 262 H806"/><path d="M986 262 H1020"/>
+  </g>
+  <g font-size="17" font-weight="600" text-anchor="middle">
+    <rect x="44" y="208" width="136" height="108" rx="10" fill="#ffffff" stroke="#b9b9b9"/>
+    <text x="112" y="252" fill="#191919">Brief</text><text x="112" y="278" font-size="14" font-weight="400" fill="#666666">and project files</text>
+    <rect x="218" y="208" width="146" height="108" rx="10" fill="#efefef" stroke="#b9b9b9"/>
+    <text x="291" y="252" fill="#191919">Intake</text><text x="291" y="278" font-size="14" font-weight="400" fill="#666666">index every file</text>
+    <rect x="402" y="196" width="196" height="132" rx="10" fill="#257de0"/>
+    <text x="500" y="254" fill="#ffffff" font-size="19">Engineer</text><text x="500" y="281" font-size="14" font-weight="400" fill="#ffffff">does the work</text>
+    <rect x="636" y="208" width="136" height="108" rx="10" fill="#efefef" stroke="#b9b9b9"/>
+    <text x="704" y="252" fill="#191919">Gate</text><text x="704" y="278" font-size="14" font-weight="400" fill="#666666">opens every file</text>
+    <rect x="810" y="196" width="176" height="132" rx="10" fill="#257de0"/>
+    <text x="898" y="254" fill="#ffffff" font-size="19">Checker</text><text x="898" y="281" font-size="14" font-weight="400" fill="#ffffff">recomputes, fresh eyes</text>
+    <rect x="1024" y="208" width="132" height="108" rx="10" fill="#ffffff" stroke="#b9b9b9"/>
+    <text x="1090" y="252" fill="#191919">Client</text><text x="1090" y="278" font-size="14" font-weight="400" fill="#666666">files, summary</text>
+  </g>
+
+  <!-- loops back -->
+  <g stroke="#666666" stroke-width="1.6" fill="none">
+    <path d="M898 196 V150 H530 V190" marker-end="url(#a)"/>
+    <path d="M704 316 V366 H545 V334" marker-end="url(#a)"/>
+  </g>
+  <rect x="612" y="138" width="204" height="24" fill="#ffffff"/><text x="714" y="155" font-size="14" text-anchor="middle" fill="#191919">confirmed defects, to fix</text>
+  <text x="716" y="362" font-size="14" fill="#191919">sent back: missing, broken,</text><text x="716" y="381" font-size="14" fill="#191919">untouched or half-filled files</text>
+
+  <!-- the desk -->
+  <path d="M455 328 V430" stroke="#666666" stroke-width="1.6" fill="none" marker-start="url(#a)" marker-end="url(#a)"/>
+  <rect x="44" y="436" width="1112" height="136" rx="10" fill="#ffffff" stroke="#b9b9b9"/>
+  <text x="66" y="466" font-size="15" font-weight="600" fill="#191919">On the desk</text>
+  <g font-size="15" fill="#191919">
+    <rect x="66" y="482" width="190" height="70" rx="8" fill="#efefef"/><text x="161" y="512" text-anchor="middle" font-weight="600">Shell and apps</text><text x="161" y="534" text-anchor="middle" font-size="13" fill="#666666">calculate, file, log</text>
+    <rect x="272" y="482" width="206" height="70" rx="8" fill="#efefef"/><text x="375" y="512" text-anchor="middle" font-weight="600">Document search</text><text x="375" y="534" text-anchor="middle" font-size="13" fill="#666666">flags superseded papers</text>
+    <rect x="494" y="482" width="196" height="70" rx="8" fill="#efefef"/><text x="592" y="512" text-anchor="middle" font-weight="600">Drawing viewer</text><text x="592" y="534" text-anchor="middle" font-size="13" fill="#666666">zoom into any sheet</text>
+    <rect x="706" y="482" width="428" height="70" rx="8" fill="#efefef"/><text x="920" y="512" text-anchor="middle" font-weight="600">Requirements register</text><text x="920" y="534" text-anchor="middle" font-size="13" fill="#666666">clause, value, evidence; every citation is checked</text>
+  </g>
+
+  <!-- when things go wrong -->
+  <text x="44" y="618" font-size="15" font-weight="600" fill="#191919">When something goes wrong</text>
+  <g font-size="14.5">
+    <text x="44" y="650" font-weight="600" fill="#191919">The model stops early</text><text x="318" y="650" fill="#666666">The offer to finish is refused while a promised file is missing.</text>
+    <text x="44" y="678" font-weight="600" fill="#191919">The model fails</text><text x="318" y="678" fill="#666666">Wait up to 45 minutes, then a new engineer takes over from the register and the files on disk.</text>
+    <text x="44" y="706" font-weight="600" fill="#191919">A late edit breaks a file</text><text x="318" y="706" fill="#666666">The last version that passed the gate goes back.</text>
+  </g>
+</svg>

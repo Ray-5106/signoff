@@ -1,0 +1,157 @@
+{
+ "source": "github.com/physical-engineerings-last-exam/submission-template, artifacts/manifest.json, commit 22c26a9",
+ "harness": "Pi (organisers' template)",
+ "model": "google-cloud/claude-opus-5-5",
+ "created": "2026-10-20T03:33:56Z",
+ "no_file": [
+  "foundation-strategy",
+  "solar-witness-test-package"
+ ],
+ "tasks": {
+  "backfeed-energization-reply": {
+   "score": 1.0,
+   "domain": "Electrical engineering",
+   "grading": "rubric"
+  },
+  "cooling-water-flush-plan": {
+   "score": 0.4613,
+   "domain": "Mechanical engineering",
+   "grading": "checks"
+  },
+  "data-center-site-model": {
+   "score": 1.0,
+   "domain": "Civil engineering",
+   "grading": "checks"
+  },
+  "data-hall-device-takeoff": {
+   "score": 0.3826,
+   "domain": "Electrical engineering",
+   "grading": "checks"
+  },
+  "data-hall-mep-routing": {
+   "score": 0.0,
+   "domain": "Mechanical engineering",
+   "grading": "checks"
+  },
+  "data-hall-mep-routing-offset": {
+   "score": 0.0,
+   "domain": "Mechanical engineering",
+   "grading": "checks"
+  },
+  "division-26-specifications": {
+   "score": 0.3494,
+   "domain": "Electrical engineering",
+   "grading": "checks"
+  },
+  "emergency-spillway-check": {
+   "score": 0.6216,
+   "domain": "Civil engineering",
+   "grading": "rubric"
+  },
+  "engineers-estimate-check": {
+   "score": 0.5435,
+   "domain": "Civil engineering",
+   "grading": "rubric"
+  },
+  "eor-review-corrections": {
+   "score": 0.302,
+   "domain": "Structural engineering",
+   "grading": "checks-judge"
+  },
+  "fill-compaction-acceptance": {
+   "score": 0.6759,
+   "domain": "Civil engineering",
+   "grading": "rubric"
+  },
+  "fire-solve-convergence": {
+   "score": 0.6357,
+   "domain": "Mechanical engineering",
+   "grading": "rubric"
+  },
+  "fire-test-validation-memo": {
+   "score": 0.8077,
+   "domain": "Mechanical engineering",
+   "grading": "rubric"
+  },
+  "footing-settlement-verification": {
+   "score": 0.5323,
+   "domain": "Civil engineering",
+   "grading": "rubric"
+  },
+  "foundation-strategy": {
+   "score": 0.0,
+   "domain": "Civil engineering",
+   "grading": "checks-judge"
+  },
+  "frame-extension-method": {
+   "score": 0.8063,
+   "domain": "Civil engineering",
+   "grading": "checks"
+  },
+  "heat-rejection-life-cycle-cost": {
+   "score": 0.6925,
+   "domain": "Mechanical engineering",
+   "grading": "checks"
+  },
+  "landscape-sheet-revision": {
+   "score": 0.8571,
+   "domain": "Civil engineering",
+   "grading": "rubric"
+  },
+  "les-mesh-resolution": {
+   "score": 0.5366,
+   "domain": "Mechanical engineering",
+   "grading": "rubric"
+  },
+  "lv-cable-sizing": {
+   "score": 0.9066,
+   "domain": "Electrical engineering",
+   "grading": "checks-judge"
+  },
+  "mv-conveyance-study": {
+   "score": 0.3534,
+   "domain": "Electrical engineering",
+   "grading": "checks"
+  },
+  "permission-to-operate-memo": {
+   "score": 0.9091,
+   "domain": "Electrical engineering",
+   "grading": "rubric"
+  },
+  "pre-application-capacity-response": {
+   "score": 0.2308,
+   "domain": "Electrical engineering",
+   "grading": "rubric"
+  },
+  "roof-deck-design": {
+   "score": 0.2857,
+   "domain": "Structural engineering",
+   "grading": "checks"
+  },
+  "seismic-diaphragm-shear": {
+   "score": 0.316,
+   "domain": "Structural engineering",
+   "grading": "checks"
+  },
+  "shoring-design-verification": {
+   "score": 0.5164,
+   "domain": "Civil engineering",
+   "grading": "rubric"
+  },
+  "solar-supplemental-review": {
+   "score": 0.2078,
+   "domain": "Electrical engineering",
+   "grading": "rubric"
+  },
+  "solar-witness-test-package": {
+   "score": 0.0,
+   "domain": "Electrical engineering",
+   "grading": "rubric"
+  },
+  "wind-diaphragm-shear": {
+   "score": 0.3159,
+   "domain": "Structural engineering",
+   "grading": "checks"
+  }
+ }
+}

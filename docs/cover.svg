@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 560" width="1120" height="560" font-family="Inter, DejaVu Sans, sans-serif">
+  <rect width="1120" height="560" fill="#0f2747"/>
+  <g stroke="#1d3d68" stroke-width="1">
+    <path d="M0 80H1120M0 160H1120M0 240H1120M0 320H1120M0 400H1120M0 480H1120"/>
+    <path d="M80 0V560M160 0V560M240 0V560M320 0V560M400 0V560M480 0V560M560 0V560M640 0V560M720 0V560M800 0V560M880 0V560M960 0V560M1040 0V560"/>
+  </g>
+  <text x="80" y="236" font-size="104" font-weight="800" fill="#ffffff" letter-spacing="-3">Signoff</text>
+  <text x="84" y="296" font-size="29" fill="#cce3fd">No engineering work leaves without one.</text>
+  <text x="84" y="456" font-size="20" fill="#9dc8f7">An agent harness for Physical-Engineering's Last Exam</text>
+  <g transform="translate(708 118)" font-size="17" fill="#ffffff">
+    <rect width="332" height="324" rx="6" fill="#0f2747" stroke="#ffffff" stroke-width="2"/>
+    <path d="M0 64H332M0 129H332M0 194H332M0 259H332M252 0V324" stroke="#ffffff" stroke-width="1.4"/>
+    <text x="22" y="39">Files on disk</text><text x="22" y="104">Requirements cited</text><text x="22" y="169">Numbers recomputed</text><text x="22" y="234">Defects fixed</text><text x="22" y="299" font-weight="700">Signed off</text>
+    <g fill="none" stroke="#6aabf1" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M278 33l10 10 20-22"/><path d="M278 98l10 10 20-22"/><path d="M278 163l10 10 20-22"/><path d="M278 228l10 10 20-22"/>
+    </g>
+    <path d="M272 300c8-20 14-20 14-6s6 12 10 0 8-12 10 0 6 6 12-2" fill="none" stroke="#f47230" stroke-width="4" stroke-linecap="round"/>
+  </g>
+</svg>
