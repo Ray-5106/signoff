@@ -22,6 +22,7 @@ import sys
 import matplotlib
 
 matplotlib.use("Agg")
+from matplotlib import patheffects  # pylint: disable=wrong-import-position
 from matplotlib import pyplot as plt  # pylint: disable=wrong-import-position
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -85,7 +86,7 @@ def score_vs_cost(out: pathlib.Path, results: pathlib.Path | None) -> None:
   points = [p for p in listed if p["model"] in strong]
   line, ours = frontier(points), experiments(results)
   fig, ax = plt.subplots(figsize=(11, 7.6), dpi=170)
-  fig.subplots_adjust(left=0.08, right=0.965, top=0.815, bottom=0.135)
+  fig.subplots_adjust(left=0.08, right=0.965, top=0.815, bottom=0.155 if ours else 0.135)
   bare(ax)
   best = max((p for p in points if p["model"] == "Gemini Helium"), key=lambda p: p["y"])
   top = max(points, key=lambda p: p["y"])
@@ -106,12 +107,13 @@ def score_vs_cost(out: pathlib.Path, results: pathlib.Path | None) -> None:
                edgecolor="white", linewidth=1.6, zorder=5, label="Signoff, our runs")
     for p in ours:
       ax.annotate(f"{p['name']} ({p['tasks']} tasks)", (p["x"], p["y"]), xytext=(11, -4),
-                  textcoords="offset points", fontsize=11)
+                  textcoords="offset points", fontsize=11, zorder=6,
+                  path_effects=[patheffects.withStroke(linewidth=3.5, foreground="white")])
   low = min([1.55] + [p["x"] * 0.7 for p in ours])
   ticks = [t for t in (0.1, 0.2, 0.5, 1, 2, 3, 5, 10, 20, 40) if t >= low]
   ax.set_xscale("log")
   ax.set_xlim(low, 48)
-  ax.set_ylim(0 if any(p["y"] < 0.1 for p in ours) else 0.1, 0.66)
+  ax.set_ylim(0 if ours else 0.1, 0.66)
   ax.set_xticks(ticks, [f"${t:g}" for t in ticks])
   ax.xaxis.set_minor_locator(matplotlib.ticker.NullLocator())
   ax.set_xlabel("Cost per task at list prices (log scale)")
