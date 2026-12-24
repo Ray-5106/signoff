@@ -1,0 +1,8 @@
+Signoff
+Copyright 2026 the Signoff authors. Licensed under the Apache License, Version 2.0.
+
+upstream/engine.py and upstream/taskbridge.py are unmodified copies of
+sample_submissions/custom-openai/serve.py and sample_submissions/taskbridge.py
+from https://github.com/google-research/ple at commit
+40357c967e22240509792623c54ffd4a61e044d3, copyright Google LLC, Apache License 2.0.
+tests/test_rules.py checks that they stay unmodified.

@@ -1,0 +1,147 @@
+# Runs the harness on public dev tasks with your own API key, grades them with
+# the official evaluator, and saves scores and files on the `results` branch.
+#
+# Needs two repository secrets (Settings > Secrets and variables > Actions):
+#   HF_TOKEN         Hugging Face read token of an account with dataset access
+#   GEMINI_API_KEY   Google AI Studio key
+# Stopped by a daily limit? Start it again with the same label: finished tasks
+# are skipped.
+name: Dev run
+
+on:
+  workflow_dispatch:
+    inputs:
+      tasks:
+        description: 'Task ids with commas, or "all"'
+        default: data-center-site-model
+      label:
+        description: 'Name of this experiment (a-z, 0-9, -)'
+        default: base
+      model:
+        description: 'Model on your own key'
+        type: choice
+        default: gemini/gemini-helium
+        options:
+          - gemini/gemini-helium
+          - gemini/gemini-4-hydrogen
+          - gemini/gemini-3.8-flash
+      settings:
+        description: 'Settings to change, such as CHECK_ROUNDS=0 USE_LEDGER=0'
+        default: ''
+        required: false
+      pace:
+        description: 'Seconds between model calls (60 / requests per minute)'
+        default: '13'
+      parallel:
+        description: 'Tasks at the same time (free tier: 1)'
+        default: '1'
+
+permissions:
+  contents: read
+
+env:
+  PLE_COMMIT: 40357c967e22240509792623c54ffd4a61e044d3
+  LABEL: ${{ inputs.label }}
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      tasks: ${{ steps.plan.outputs.tasks }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: plan
+        env:
+          TASKS: ${{ inputs.tasks }}
+        run: |
+          [[ "$LABEL" =~ ^[a-z0-9][a-z0-9-]{0,40}$ ]] || { echo "bad label"; exit 1; }
+          curl -fsSL "https://raw.githubusercontent.com/google-research/ple/$PLE_COMMIT/eval/dev_set.yaml" -o /tmp/dev_set.yaml
+          git fetch -q origin results && git worktree add -q /tmp/results origin/results || true
+          python3 tools/lab.py plan /tmp/dev_set.yaml "$TASKS" --done "/tmp/results/$LABEL" >> "$GITHUB_OUTPUT"
+
+  run:
+    needs: plan
+    if: needs.plan.outputs.tasks != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 358
+    strategy:
+      fail-fast: false
+      max-parallel: ${{ fromJSON(inputs.parallel) }}
+      matrix:
+        task: ${{ fromJSON(needs.plan.outputs.tasks) }}
+    steps:
+      - name: Free disk space for the task images
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /usr/share/swift /opt/hostedtoolcache/CodeQL
+          docker image prune -af > /dev/null || true
+          df -h / | tail -1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: entry
+      - name: Get the official evaluator
+        run: |
+          git init -q ple && git -C ple fetch -q --depth 1 https://github.com/google-research/ple "$PLE_COMMIT" && git -C ple checkout -q FETCH_HEAD
+          curl -LsSf https://astral.sh/uv/0.11.23/install.sh | sh
+          "$HOME/.local/bin/uv" tool install -q harbor==0.20.0 --with websockets
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Point a copy of the entry at your own key
+        env:
+          MODEL: ${{ inputs.model }}
+          PACE: ${{ inputs.pace }}
+          SETTINGS: ${{ inputs.settings }}
+        run: python3 entry/tools/lab.py localize entry local --model "$MODEL" --pace "$PACE" --settings "$SETTINGS"
+      - name: Run and grade ${{ matrix.task }}
+        working-directory: ple
+        env:
+          TASK: ${{ matrix.task }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          JUDGE_BASE_URL: https://generativelanguage.googleapis.com/v1beta/openai
+          JUDGE_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          JUDGE_MODEL: gemini-helium
+        run: |
+          uv run python eval/run.py ../local --tasks "$TASK" --out "$GITHUB_WORKSPACE/run" --attempts 1 --no-export || echo "the evaluator exited with $?"
+          grep -h "office:" "$GITHUB_WORKSPACE"/run/attempt1/jobs/dev/*/agent/*.txt | cut -c1-200 || true
+      - name: Show the score
+        if: always()
+        run: python3 entry/tools/lab.py summary run >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: run-${{ matrix.task }}
+          path: |
+            run/results.json
+            run/export.json
+            run/artifacts/
+          include-hidden-files: true
+          if-no-files-found: warn
+
+  collect:
+    needs: run
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency: results-branch
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: run-*
+          path: /tmp/runs
+      - name: Save results on the results branch
+        run: |
+          cp tools/lab.py /tmp/lab.py; mkdir -p /tmp/signoff && cp signoff/settings.py signoff/__init__.py /tmp/signoff/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin results > /dev/null; then git switch -q results; else git switch -q --orphan results; fi
+          for dir in /tmp/runs/run-*; do
+            [ -f "$dir/results.json" ] || continue
+            task="${dir#/tmp/runs/run-}"
+            rm -rf "$LABEL/$task" && mkdir -p "$LABEL/$task" && cp -r "$dir/." "$LABEL/$task/"
+          done
+          mkdir -p /tmp/lab/tools && cp /tmp/lab.py /tmp/lab/tools/ && cp -r /tmp/signoff /tmp/lab/
+          python3 /tmp/lab/tools/lab.py table "$LABEL" | tee "$LABEL/README.md" >> "$GITHUB_STEP_SUMMARY"
+          git add -A && git commit -q -m "results: $LABEL" && git push -q origin results || echo "nothing new"
