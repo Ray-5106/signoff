@@ -1,0 +1,42 @@
+# Copies the files of one finished experiment from the `results` branch into
+# artifacts/ on main, lets the official kit review them, and prints the
+# 40-character commit code for the top of the Kaggle write-up.
+name: Finalize entry
+
+on:
+  workflow_dispatch:
+    inputs:
+      label:
+        description: 'Experiment to submit, as named in Dev run'
+        default: base
+
+permissions:
+  contents: write
+
+env:
+  PLE_COMMIT: 40357c967e22240509792623c54ffd4a61e044d3
+  LABEL: ${{ inputs.label }}
+
+jobs:
+  finalize:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: entry
+          fetch-depth: 0
+      - name: Copy and review the artifacts
+        run: |
+          [[ "$LABEL" =~ ^[a-z0-9][a-z0-9-]{0,40}$ ]] || { echo "bad label"; exit 1; }
+          git init -q ple && git -C ple fetch -q --depth 1 https://github.com/google-research/ple "$PLE_COMMIT" && git -C ple checkout -q FETCH_HEAD
+          curl -LsSf https://astral.sh/uv/0.11.23/install.sh | sh
+          export PATH="$HOME/.local/bin:$PATH"
+          git -C entry worktree add -q /tmp/results origin/results
+          bash entry/tools/import_results.sh ple entry "/tmp/results/$LABEL" | tee /tmp/review.txt
+      - name: Commit and show the commit code
+        run: |
+          cd entry
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add artifacts && git commit -q -m "Dev-set artifacts: $LABEL" && git push -q origin HEAD || echo "nothing new"
+          { echo "### Commit code for the top of the write-up"; echo '```'; git rev-parse HEAD; echo '```'; echo "### Review"; echo '```'; tail -40 /tmp/review.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"

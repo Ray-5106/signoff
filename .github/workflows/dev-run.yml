@@ -133,15 +133,7 @@ jobs:
           path: /tmp/runs
       - name: Save results on the results branch
         run: |
-          cp tools/lab.py /tmp/lab.py; mkdir -p /tmp/signoff && cp signoff/settings.py signoff/__init__.py /tmp/signoff/
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if git ls-remote --exit-code --heads origin results > /dev/null; then git switch -q results; else git switch -q --orphan results; fi
-          for dir in /tmp/runs/run-*; do
-            [ -f "$dir/results.json" ] || continue
-            task="${dir#/tmp/runs/run-}"
-            rm -rf "$LABEL/$task" && mkdir -p "$LABEL/$task" && cp -r "$dir/." "$LABEL/$task/"
-          done
-          mkdir -p /tmp/lab/tools && cp /tmp/lab.py /tmp/lab/tools/ && cp -r /tmp/signoff /tmp/lab/
-          python3 /tmp/lab/tools/lab.py table "$LABEL" | tee "$LABEL/README.md" >> "$GITHUB_STEP_SUMMARY"
-          git add -A && git commit -q -m "results: $LABEL" && git push -q origin results || echo "nothing new"
+          mkdir -p /tmp/runs
+          bash tools/save_results.sh /tmp/runs "$LABEL" | tee -a "$GITHUB_STEP_SUMMARY"
