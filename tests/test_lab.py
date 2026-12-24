@@ -44,9 +44,26 @@ def test_plan_skips_finished_tasks_and_keeps_to_the_limit(tmp_path, monkeypatch,
   assert capsys.readouterr().out.strip() == 'tasks=["task-1", "task-2", "task-3"]'
 
 
+def test_practice_copies_point_at_the_chosen_provider(tmp_path, monkeypatch, capsys):
+  for model, lines in {
+      "gemini/gemini-3.5-flash-lite": ["model_api: gemini/gemini-3.5-flash-lite"],
+      "bedrock/zai.glm-5": ["model_api: openai-compatible/zai.glm-5", f"model_base_url: {lab.BEDROCK}"],
+  }.items():
+    monkeypatch.setattr(sys, "argv", ["lab.py", "localize", str(ROOT), str(tmp_path / "copy"),
+                                      "--model", model, "--settings", "CHECK_ROUNDS=0"])
+    lab.main()
+    text = (tmp_path / "copy" / "submission.yaml").read_text()
+    assert all(line in text.splitlines() for line in lines) and '  CHECK_ROUNDS: "0"' in text
+    assert text.count("model_api:") == 1 and "google-cloud/gemini-4-hydrogen\nmodel" not in text
+  assert lab.BEDROCK in (ROOT / ".github/workflows/dev-run.yml").read_text()
+  capsys.readouterr()
+
+
 def test_list_price_counts_cached_tokens_once():
   tokens = {"input": 1_000_000, "cache": 500_000, "output": 10_000}
   assert lab.dollars("gemini/gemini-3.5-flash-lite", tokens) == pytest.approx(0.19)
+  assert lab.dollars("google-cloud/glm-5.2", tokens) == pytest.approx(0.814)
+  assert lab.dollars("openai-compatible/zai.glm-5", tokens) == pytest.approx(1.032)
   assert lab.dollars("someone/unknown-model", tokens) is None
 
 

@@ -1,12 +1,14 @@
 # Runs the harness on public dev tasks with your own API key, grades them with
 # the official evaluator, and saves scores and files on the `results` branch.
 #
-# Needs two repository secrets (Settings > Secrets and variables > Actions):
+# Repository secrets (Settings > Secrets and variables > Actions):
 #   HF_TOKEN         Hugging Face read token of an account with dataset access
-#   GEMINI_API_KEY   Google AI Studio key
-# Free keys allow a fixed number of requests a day for each model. A task that a
-# daily limit interrupts is not counted. Start the workflow again with the same
-# label after the reset (midnight Pacific time): finished tasks are skipped.
+#   GEMINI_API_KEY   Google AI Studio key of a project WITH billing. The contest
+#                    allows personal keys only with training on your data turned
+#                    off, and Google uses what is sent on its free tier.
+#   BEDROCK_API_KEY  only for the bedrock/ models
+# A task that a daily limit interrupts is not counted. Start the workflow again
+# with the same label after the reset: finished tasks are skipped.
 name: Dev run
 
 on:
@@ -24,19 +26,20 @@ on:
         default: gemini/gemini-3.5-flash-lite
         options:
           - gemini/gemini-3.5-flash-lite
-          - gemini/gemini-3.1-flash-lite
-          - gemini/gemini-helium
           - gemini/gemini-4-hydrogen
-          - gemini/gemini-3.8-flash
+          - gemini/gemini-helium
+          - bedrock/moonshotai.kimi-k2.5
+          - bedrock/zai.glm-5
+          - bedrock/minimax.minimax-m2.5
       judge:
         description: 'Model that grades open-ended tasks'
         type: choice
         default: gemini-helium
         options:
           - gemini-helium
-          - gemini-4-hydrogen
-          - gemini-3.8-flash
           - gemini-3.5-flash-lite
+          - bedrock/moonshotai.kimi-k2.5
+          - bedrock/zai.glm-5
       limit:
         description: 'At most this many tasks in this run (0: no limit)'
         default: '5'
@@ -46,9 +49,9 @@ on:
         required: false
       pace:
         description: 'Seconds between model calls (60 / requests per minute)'
-        default: '5'
+        default: '1'
       parallel:
-        description: 'Tasks at the same time (free tier: 1)'
+        description: 'Tasks at the same time'
         default: '1'
 
 permissions:
@@ -57,6 +60,7 @@ permissions:
 env:
   PLE_COMMIT: 40357c967e22240509792623c54ffd4a61e044d3
   LABEL: ${{ inputs.label }}
+  BEDROCK_URL: https://bedrock-runtime.us-east-1.amazonaws.com/openai/v1
 
 jobs:
   plan:
@@ -112,10 +116,13 @@ jobs:
           TASK: ${{ matrix.task }}
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          JUDGE_BASE_URL: https://generativelanguage.googleapis.com/v1beta/openai
-          JUDGE_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          JUDGE_MODEL: ${{ inputs.judge }}
+          MODEL_API_KEY: ${{ secrets.BEDROCK_API_KEY }}
+          JUDGE: ${{ inputs.judge }}
         run: |
+          case "$JUDGE" in
+            bedrock/*) export JUDGE_BASE_URL="$BEDROCK_URL" JUDGE_API_KEY="$MODEL_API_KEY" JUDGE_MODEL="${JUDGE#bedrock/}" ;;
+            *) export JUDGE_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai JUDGE_API_KEY="$GEMINI_API_KEY" JUDGE_MODEL="$JUDGE" ;;
+          esac
           uv run python eval/run.py ../local --tasks "$TASK" --out "$GITHUB_WORKSPACE/run" --attempts 1 --no-export || echo "the evaluator exited with $?"
           grep -h "office:" "$GITHUB_WORKSPACE"/run/attempt1/jobs/dev/*/agent/*.txt | cut -c1-200 || true
           if grep -qs "office: stopped by a daily limit" "$GITHUB_WORKSPACE"/run/attempt1/jobs/dev/*/agent/*.txt; then

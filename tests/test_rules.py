@@ -5,7 +5,7 @@ import re
 import subprocess
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-OURS = [p for p in [ROOT / "serve.py", ROOT / "submission.yaml", *ROOT.glob("signoff/*.py")]]
+OURS = [p for p in [ROOT / "serve.py", ROOT / "harness.py", ROOT / "submission.yaml", *ROOT.glob("signoff/*.py")]]
 # Words that identify public dev tasks, their projects or their folders. The
 # harness must not know them: it may not detect a task and branch on it.
 DEV_WORDS = """mep-routing fire-test eor-review foundation-strategy landscape-sheet

@@ -43,23 +43,29 @@ uv run python -m kit check ../signoff
 ## Practice runs on the public dev set
 
 `.github/workflows/dev-run.yml` runs dev tasks with your own API key on GitHub's free runners, grades them with the
-official evaluator and saves scores on the `results` branch. It needs two repository secrets, `HF_TOKEN` and
-`GEMINI_API_KEY`. Start it from the Actions tab.
+official evaluator and saves scores on the `results` branch. Start it from the Actions tab. It reads these repository
+secrets:
 
-**Mind the daily limit of a free key.** Google counts requests per day for each model; AI Studio shows your numbers on
-its rate limit page. Every step of the agent is one request, and the organisers' own published run needed 75 for a
-typical task (21 to 159). Users reported in late 2026 that free keys allow about 500 requests a day on the Flash-Lite
-models and about 20 on larger ones. So the workflow starts with Flash-Lite and five tasks at a time. A task that a
-daily limit interrupts is marked and never counted as a score. Start the workflow again with the same label after the
-reset (midnight Pacific time); finished tasks are skipped.
+| Secret | What it is |
+|---|---|
+| `HF_TOKEN` | Hugging Face read token of an account that accepted the dataset's terms |
+| `GEMINI_API_KEY` | Google AI Studio key of a project **with billing** |
+| `BEDROCK_API_KEY` | Amazon Bedrock key, only for the `bedrock/` models |
+
+**Do not use a free Gemini key.** The contest allows personal keys only with training and data sharing turned off
+(Kaggle FAQ, December 2026), and Google uses what is sent on its free tier. A prepaid balance without automatic top-up
+is a hard limit: when it is empty, the key stops.
+
+A task that a daily limit interrupts is marked and never counted as a score. Start the workflow again with the same
+label after the reset; finished tasks are skipped.
 
 ## Before submitting
 
-1. Check that `model_api` in `submission.yaml` is on the contest's list of sponsored models. On 25 December 2026
-   Google's kit listed Gemini Helium, but the contest's own pages had not confirmed it. The safe alternative is one
-   line: `model_api: google-cloud/gemini-4-hydrogen`.
+1. Check that `model_api` in `submission.yaml` is in the Sponsored Models table on the contest page. On 25 December
+   2026 it listed 11 models with Gemini 4 Hydrogen, and the organisers wrote that Gemini Helium "may be added soon".
 2. Run **Finalize entry** from the Actions tab with the label to submit. It copies those files into `artifacts/`, runs
-   the kit's review and prints the 40-character commit code.
+   the kit's review and prints the 40-character commit code. Leave out tasks that did not run: the contest asks for no
+   placeholders.
 3. Draw the figures with `python tools/figures.py --results RESULTS --label LABEL`, and check the numbers that the
    write-up quotes from the public leaderboard with `python tools/compare_boards.py`.
 
@@ -73,6 +79,7 @@ All in `signoff/settings.py`; override them under `env:` in `submission.yaml`.
 | `CHECK_ROUNDS` | `1` | Independent checks; `0` turns the checker off |
 | `USE_INDEX`, `USE_LEDGER`, `USE_GATE` | on | Turn a part off to measure what it is worth |
 | `MAX_USD` | `12` | Wrap up a task at this list-price cost |
+| `MAX_TOKENS` | 80 million | Wrap up before the contest's cap of 100 million tokens a task |
 | `SECONDS_BETWEEN_CALLS` | `0` | Pacing for rate-limited keys |
 
 ## Fair play

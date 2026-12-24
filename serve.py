@@ -1,14 +1,8 @@
-"""Entry point: a WebSocket server that hands each task to the office."""
+"""Entry point: a WebSocket server that hands each task to the harness."""
 
-import pathlib
-import sys
+import harness  # also puts upstream/ on the path  # isort: skip
 
-HERE = pathlib.Path(__file__).resolve().parent
-sys.path[:0] = [str(HERE), str(HERE / "upstream")]
-
-import taskbridge  # pylint: disable=g-import-not-at-top,wrong-import-position
-
-from signoff.office import solve  # pylint: disable=g-import-not-at-top,wrong-import-position
+import taskbridge  # pylint: disable=wrong-import-order
 
 if __name__ == "__main__":
-  taskbridge.run(solve)
+  taskbridge.run(harness.solve)

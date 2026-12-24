@@ -19,6 +19,9 @@ import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+# Amazon Bedrock speaks the OpenAI protocol, so its models run as
+# openai-compatible/<id> with this address and MODEL_API_KEY.
+BEDROCK = "https://bedrock-runtime.us-east-1.amazonaws.com/openai/v1"
 sys.path.insert(0, str(ROOT))
 
 from signoff import settings  # pylint: disable=wrong-import-position
@@ -79,7 +82,10 @@ def localize(a) -> None:
       ignore=shutil.ignore_patterns(".git", "artifacts", "__pycache__", ".pytest_cache"),
   )
   path = a.target / "submission.yaml"
-  text = re.sub(r"(?m)^model_api:.*$", f"model_api: {a.model}", path.read_text(encoding="utf-8"))
+  chosen = f"model_api: {a.model}"
+  if a.model.startswith("bedrock/"):
+    chosen = f"model_api: openai-compatible/{a.model.removeprefix('bedrock/')}\nmodel_base_url: {BEDROCK}"
+  text = re.sub(r"(?m)^model_api:.*$", chosen, path.read_text(encoding="utf-8"))
   changes = dict(p.split("=", 1) for p in a.settings.split() if "=" in p)
   if a.pace:
     changes.setdefault("SECONDS_BETWEEN_CALLS", a.pace)

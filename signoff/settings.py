@@ -38,6 +38,9 @@ CHECKER_TURNS = int(_number("CHECKER_TURNS", 45))
 
 # Spending guard for one task, at list prices. The run wraps up at the limit.
 MAX_USD = _number("MAX_USD", 12.0)
+# The contest stops a task at 100 million tokens, input and output together. It
+# does not say whether cached input counts, so count it and stay well below.
+MAX_TOKENS = _number("MAX_TOKENS", 80e6)
 
 # Free API tiers allow a few calls a minute; pace them instead of failing.
 SECONDS_BETWEEN_CALLS = _number("SECONDS_BETWEEN_CALLS", 0.0)
@@ -48,22 +51,34 @@ MAKE_UNTIL = 0.35
 CHECK_UNTIL = 0.20
 CLOSE_SEC = 240  # kept for the closing summary (less on a short task)
 
-# USD for a million tokens: input, cached input, output. List prices on
-# Google's Gemini API pricing page, read on 24 and 25 December 2026. Only for the
-# spending guard and the cost log. Models without a price have no guard.
+# USD for a million tokens: input, cached input, output. Used for the spending
+# guard and the cost log; models without a price have no guard. The first name
+# found in the model id wins, so longer names come first.
 PRICES = {
-    "gemini-helium": (1.50, 0.075, 7.50),
-    "gemini-4-hydrogen": (1.50, 0.075, 7.50),
-    "gemini-4-neon": (3.00, 0.15, 15.00),
+    # The contest's locked table for sponsored models (Kaggle, "Model Pricing
+    # Clarification", read on 25 December 2026).
     "gemini-4-carbon": (4.00, 0.20, 20.00),
-    "gemini-3.8-flash": (1.50, 0.15, 7.50),  # from 1 January 2027
-    "gemini-3.1-pro-preview": (2.00, 0.20, 12.00),  # prompts up to 200k tokens
+    "gemini-4-neon": (3.00, 0.15, 15.00),
+    "gemini-4-hydrogen": (1.50, 0.075, 7.50),
+    "gemini-4-argon": (4.00, 0.20, 20.00),
+    "gemini-3.8-flash": (1.50, 0.15, 7.50),
+    "gemini-3.1-pro-preview": (2.00, 0.20, 12.00),
+    "gemma-4-26b": (0.15, 0.015, 0.60),
+    "claude-opus-5-5": (4.00, 0.20, 20.00),
+    "gpt-oss-120b": (0.09, 0.09, 0.36),
+    "glm-5.2": (1.40, 0.14, 4.40),
+    "llama-4-maverick": (0.35, 0.35, 1.15),
+    # Practice models at their providers' list prices, same day.
+    "gemini-helium": (1.50, 0.075, 7.50),
     "gemini-3.5-flash-lite": (0.30, 0.03, 2.50),
     "gemini-3.1-flash-lite": (0.25, 0.025, 1.50),
+    "kimi-k2.5": (0.60, 0.60, 3.00),
+    "glm-5": (1.00, 1.00, 3.20),
+    "minimax-m2.5": (0.30, 0.30, 1.20),
 }
 
 # Models that take no pictures: the look tool is not offered to them.
-BLIND = ("gpt-oss", "glm-5", "deepseek", "nemotron-3-nano")
+BLIND = ("gpt-oss", "glm-5", "deepseek", "minimax-m2", "nemotron-3-nano")
 
 
 def price(model: str) -> tuple[float, float, float] | None:

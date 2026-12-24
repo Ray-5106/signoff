@@ -82,6 +82,12 @@ class Meter:
         (self.input - self.cached) * fresh + self.cached * cached + self.output * out
     ) / 1e6
 
+  @property
+  def spent(self) -> float:
+    """What counts against the budget: dollars, or the token cap if that is nearer."""
+    share = (self.input + self.output) / settings.MAX_TOKENS
+    return max(self.usd, share * settings.MAX_USD)
+
   def line(self) -> str:
     return (
         f"{self.calls} calls, {self.input / 1e6:.2f}M in ({self.cached / 1e6:.2f}M"
@@ -149,7 +155,7 @@ class Agent(engine.Agent):
       left = self.session.time_left()
       if left is not None and left <= stop_at:
         raise PhaseOver("time")
-      if self.desk.meter.usd >= self.spend_until:
+      if self.desk.meter.spent >= self.spend_until:
         raise PhaseOver("budget")
       try:
         reply = await self.complete()

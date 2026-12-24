@@ -204,6 +204,15 @@ def test_spending_guard(tmp_path, monkeypatch):
   assert any("budget" in l for l in session.logs)
 
 
+def test_the_contests_token_cap_ends_a_task_like_a_budget(tmp_path, monkeypatch):
+  monkeypatch.setattr(settings, "MAX_TOKENS", 5000)  # far below what the script would use
+  script = fake_model.Script([
+      {"calls": [DECLARE, WRITE]}, {"calls": [("bash", {"command": "ls"})]}], [FILED])
+  _, session, _, server = play(tmp_path, script)
+  assert len(server.requests) < 40
+  assert any("budget" in l for l in session.logs)
+
+
 def test_tiny_job_without_documents(tmp_path):
   folder = tmp_path / "app"
   folder.mkdir()

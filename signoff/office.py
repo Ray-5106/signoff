@@ -442,7 +442,7 @@ class Office:
     if report.passed or (left is not None and left < self._close + 60):
       return ""
     maker.say(prompts.WRAP_UP.format(what=what))
-    maker.spend_until = self.meter.usd + settings.MAX_USD * 0.15
+    maker.spend_until = self.meter.spent + settings.MAX_USD * 0.15
     try:
       return await maker.work(self.phase_end(None))
     except (agent.PhaseOver, agent.ModelDown):
@@ -455,7 +455,7 @@ class Office:
         bool(self.gate.items)
         and bool(self.room.docs)
         and not self.quota_gone
-        and self.meter.usd < settings.MAX_USD * 0.85
+        and self.meter.spent < settings.MAX_USD * 0.85
         and (left is None or left > self.phase_end(settings.CHECK_UNTIL) + 300)
     )
 
@@ -467,7 +467,7 @@ class Office:
         self,
         role="checker",
         effort=settings.CHECKER_EFFORT,
-        spend_until=min(self.meter.usd + settings.MAX_USD * 0.25, settings.MAX_USD),
+        spend_until=min(self.meter.spent + settings.MAX_USD * 0.25, settings.MAX_USD),
     )
     findings: list[dict] = []
 
