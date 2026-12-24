@@ -2,10 +2,11 @@
 
     python tools/figures.py [--results DIR] [--out figures]
 
-Nothing is typed in by hand: reference points come from docs/leaderboard.csv
-and docs/baseline.json, our own from the evaluator's results.json files under
---results (one folder for each experiment). Without results, the figures show
-the public reference data only and say so.
+Nothing is typed in by hand: reference points come from docs/leaderboard_dev.csv
+(the public leaderboard on the same 29 dev tasks) and docs/baseline.json, our
+own from the evaluator's results.json files under --results (one folder for
+each experiment). Without results, the figures show the public reference data
+only and say so.
 """
 
 from __future__ import annotations
@@ -49,8 +50,8 @@ def bare(ax) -> None:
   ax.tick_params(length=0)
 
 
-def leaderboard() -> list[dict]:
-  lines = [l for l in (ROOT / "docs/leaderboard.csv").open() if not l.startswith("#")]
+def leaderboard(file: str = "leaderboard_dev.csv") -> list[dict]:
+  lines = [l for l in (ROOT / "docs" / file).open() if not l.startswith("#")]
   rows = [r for r in csv.DictReader(lines) if r["cost_usd"]]
   return [{**r, "x": float(r["cost_usd"]), "y": float(r["score"])} for r in rows]
 
@@ -65,14 +66,31 @@ def frontier(points: list[dict]) -> list[dict]:
   return out
 
 
-def score_vs_cost(out: pathlib.Path) -> None:
-  """Public leaderboard: what does another dollar buy?"""
-  points = [p for p in leaderboard() if p["y"] >= 0.138]
-  line = frontier(points)
+def experiments(results: pathlib.Path | None) -> list[dict]:
+  """Our own runs: mean score and cost over the measured tasks of each label."""
+  found = []
+  for folder in sorted(p for p in results.iterdir() if p.is_dir()) if results else ():
+    rows = [r for r in lab.rows(folder) if r["measured"] and r["usd"] is not None]
+    if rows:
+      found.append({"name": folder.name, "tasks": len(rows),
+                    "x": statistics.mean(r["usd"] for r in rows),
+                    "y": statistics.mean(r["score"] for r in rows)})
+  return found
+
+
+def score_vs_cost(out: pathlib.Path, results: pathlib.Path | None) -> None:
+  """What does another dollar buy? The public leaderboard, and our runs beside it."""
+  listed = leaderboard()
+  strong = {p["model"] for p in leaderboard("leaderboard.csv") if p["y"] >= 0.138}
+  points = [p for p in listed if p["model"] in strong]
+  line, ours = frontier(points), experiments(results)
   fig, ax = plt.subplots(figsize=(11, 7.6), dpi=170)
   fig.subplots_adjust(left=0.08, right=0.965, top=0.815, bottom=0.135)
   bare(ax)
-  ax.axvspan(3.24, 10.13, color=BLUE, alpha=0.07, linewidth=0)
+  best = max((p for p in points if p["model"] == "Gemini Helium"), key=lambda p: p["y"])
+  top = max(points, key=lambda p: p["y"])
+  better = min((p["x"] for p in line if p["y"] > best["y"]))
+  ax.axvspan(best["x"], better, color=BLUE, alpha=0.07, linewidth=0)
   ax.step([p["x"] for p in line] + [44], [p["y"] for p in line] + [line[-1]["y"]],
           where="post", color=SOFT, linewidth=1.6, zorder=2)
   groups = [("Gemini Helium", BLUE), ("Gemini 4 Neon", ORANGE)]
@@ -83,22 +101,28 @@ def score_vs_cost(out: pathlib.Path) -> None:
     mine = [p for p in points if p["model"] == name]
     ax.scatter([p["x"] for p in mine], [p["y"] for p in mine], s=92, color=color,
                edgecolor="white", linewidth=1.6, zorder=4, label=name)
+  if ours:
+    ax.scatter([p["x"] for p in ours], [p["y"] for p in ours], s=120, marker="D", color=INK,
+               edgecolor="white", linewidth=1.6, zorder=5, label="Signoff, our runs")
+    for p in ours:
+      ax.annotate(f"{p['name']} ({p['tasks']} tasks)", (p["x"], p["y"]), xytext=(11, -4),
+                  textcoords="offset points", fontsize=11)
+  low = min([1.55] + [p["x"] * 0.7 for p in ours])
+  ticks = [t for t in (0.1, 0.2, 0.5, 1, 2, 3, 5, 10, 20, 40) if t >= low]
   ax.set_xscale("log")
-  ax.set_xlim(1.9, 48)
-  ax.set_ylim(0.1, 0.56)
-  ax.set_xticks([2, 3, 5, 10, 20, 40], ["$2", "$3", "$5", "$10", "$20", "$40"])
+  ax.set_xlim(low, 48)
+  ax.set_ylim(0 if any(p["y"] < 0.1 for p in ours) else 0.1, 0.66)
+  ax.set_xticks(ticks, [f"${t:g}" for t in ticks])
   ax.xaxis.set_minor_locator(matplotlib.ticker.NullLocator())
   ax.set_xlabel("Cost per task at list prices (log scale)")
-  ax.set_ylabel("Mean score, hidden test set")
-  best = max((p for p in points if p["model"] == "Gemini Helium"), key=lambda p: p["y"])
-  top = max(points, key=lambda p: p["y"])
+  ax.set_ylabel("Mean score, 29 public dev tasks")
   ax.annotate(f"{best['y']:.3f} for ${best['x']:.2f}", (best["x"], best["y"]),
-              xytext=(-14, 16), textcoords="offset points", ha="right", fontweight="bold")
+              xytext=(-12, 14), textcoords="offset points", ha="right", fontweight="bold")
   ax.annotate(f"{top['y']:.3f} for ${top['x']:.2f}", (top["x"], top["y"]),
               xytext=(0, 14), textcoords="offset points", ha="center", fontweight="bold")
-  ax.text(5.73, 0.545, "Nothing in this range\nbeats 0.484", ha="center", va="top",
-          color=INK, fontsize=12, linespacing=1.3)
-  ax.text(26, 0.532, "Best-value line", color=SOFT, fontsize=11.5, ha="left")
+  ax.text((best["x"] * better) ** 0.5, 0.645, f"Nothing in this range\nbeats {best['y']:.3f}",
+          ha="center", va="top", color=INK, fontsize=12, linespacing=1.3)
+  ax.text(27, top["y"] + 0.008, "Best-value line", color=SOFT, fontsize=11.5, ha="left")
   ax.legend(loc="lower right", frameon=False, fontsize=12, handletextpad=0.3)
   models = {p["model"] for p in points}
   dearest_wins = sum(
@@ -107,35 +131,14 @@ def score_vs_cost(out: pathlib.Path) -> None:
       for m in models
   )
   heading(fig, f"Paying {top['x'] / best['x']:.1f} times as much buys {100 * (top['y'] - best['y']):.0f} points",
-          f"{len(points)} harness and model pairs from the public PLE-Bench leaderboard, sponsored models only."
+          f"{len(points)} harness and model pairs on the public PLE-Bench leaderboard, sponsored models only."
           f" For {len(models) - dearest_wins} of {len(models)}\nmodels, the most expensive harness was not the best one.")
-  fig.text(0.04, 0.018, "Source: ple-bench.com/leaderboard, copy of 24 December 2026. Models that never reach the"
-           " 0.138 minimum are left out.", fontsize=10, color=SOFT)
-  fig.savefig(out / "figure2_reference_score_vs_cost.png")
-  plt.close(fig)
-
-
-def own_cost_curve(results: pathlib.Path, out: pathlib.Path) -> None:
-  """Our experiments on the dev set: one point for each folder of results."""
-  found = []
-  for folder in sorted(p for p in results.iterdir() if p.is_dir()):
-    rows = [r for r in lab.rows(folder) if r["measured"] and r["usd"] is not None]
-    if rows:
-      found.append((folder.name, statistics.mean(r["usd"] for r in rows),
-                    statistics.mean(r["score"] for r in rows), len(rows)))
-  if not found:
-    return
-  fig, ax = plt.subplots(figsize=(11, 7), dpi=170)
-  fig.subplots_adjust(left=0.08, right=0.965, top=0.83, bottom=0.11)
-  bare(ax)
-  ax.scatter([f[1] for f in found], [f[2] for f in found], s=100, color=BLUE, edgecolor="white", linewidth=1.6)
-  for name, x, y, n in found:
-    ax.annotate(f"{name} ({n} tasks)", (x, y), xytext=(9, 7), textcoords="offset points")
-  ax.set_xlabel("Cost per task at list prices")
-  ax.set_ylabel("Mean score, public dev set")
-  heading(fig, "What each part of the harness costs and earns",
-          "Each point is one experiment on the public dev set, graded by the official evaluator.")
-  fig.savefig(out / "figure2_score_vs_cost.png")
+  note = ("Source: ple-bench.com/leaderboard, public dev set, copy of 24 December 2026. Left out: models below the 0.138"
+          " minimum on the hidden tasks.")
+  if ours:
+    note += "\nOur runs: list prices of the same day, one run for each task, and a different judge."
+  fig.text(0.04, 0.018, note, fontsize=10, color=SOFT, linespacing=1.3)
+  fig.savefig(out / f"figure2_{'' if ours else 'reference_'}score_vs_cost.png")
   plt.close(fig)
 
 
@@ -219,10 +222,8 @@ def main() -> None:
   a = ap.parse_args()
   a.out.mkdir(parents=True, exist_ok=True)
   architecture(a.out)
-  score_vs_cost(a.out)
+  score_vs_cost(a.out, a.results)
   failures(a.results / a.label if a.results else None, a.out)
-  if a.results:
-    own_cost_curve(a.results, a.out)
   print("\n".join(str(p) for p in sorted(a.out.glob("*.png"))))
 
 

@@ -38,10 +38,17 @@ def dev_set(path: pathlib.Path) -> dict[str, dict[str, str]]:
   return tasks
 
 
+def cut_short(results: pathlib.Path) -> bool:
+  """Whether a daily limit ended the run: its score says nothing about the harness."""
+  return (results.parent / "cut_short.txt").exists()
+
+
 def measured(folder: pathlib.Path) -> set[str]:
   """Tasks that already have a real score under a label."""
   done = set()
   for file in folder.glob("*/results.json"):
+    if cut_short(file):
+      continue
     for task in json.loads(file.read_text(encoding="utf-8"))["tasks"]:
       if task["measured"]:
         done.add(task["id"])
@@ -58,6 +65,8 @@ def plan(a) -> None:
   done = measured(a.done) if a.done and a.done.is_dir() else set()
   left = [t for t in chosen if t not in done]
   print(f"{len(left)} to run, {len(chosen) - len(left)} already measured", file=sys.stderr)
+  if a.limit:
+    left = left[: a.limit]
   print("tasks=" + json.dumps(left))
 
 
@@ -106,10 +115,11 @@ def rows(folder: pathlib.Path) -> list[dict]:
   out = {}
   for file in sorted(folder.rglob("results.json")):
     data = json.loads(file.read_text(encoding="utf-8"))
+    cut = cut_short(file)
     for task in data["tasks"]:
       row = {
-          "task": task["id"], "score": task["score"], "measured": task["measured"],
-          "status": task["status"], "minutes": round((task["seconds"] or 0) / 60, 1),
+          "task": task["id"], "score": task["score"], "measured": task["measured"] and not cut,
+          "status": "daily limit, run again" if cut else task["status"], "minutes": round((task["seconds"] or 0) / 60, 1),
           "tokens": task["tokens"], "model": data["model"], "judge": data["judge_model"],
           "usd": dollars(data["model"], task["tokens"]),
       }
@@ -146,6 +156,7 @@ def main() -> None:
   p.add_argument("dev_set", type=pathlib.Path)
   p.add_argument("tasks")
   p.add_argument("--done", type=pathlib.Path)
+  p.add_argument("--limit", type=int, default=0, help="at most this many tasks")
   p = sub.add_parser("localize")
   p.add_argument("entry", type=pathlib.Path)
   p.add_argument("target", type=pathlib.Path)

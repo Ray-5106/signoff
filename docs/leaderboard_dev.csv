@@ -1,0 +1,87 @@
+# PLE-Bench public leaderboard, public dev set (29 tasks). Source: ple-bench.com/leaderboard?set=dev, copy of 24 December 2026.
+# Sponsored models only. cost_usd is per task at list prices; est=1 marks a cost the site shows as an estimate; empty = not shown.
+model,harness,score,cost_usd,est
+Gemini 4 Neon,claude-code,0.563,7.94,0
+Gemini 4 Neon,agy,0.591,8.84,0
+Gemini 4 Neon,pi,0.563,8.78,1
+Gemini 4 Neon,opencode,0.539,7.18,0
+Gemini 4 Neon,hermes,0.599,13.01,0
+Gemini 4 Neon,codex,0.593,16.83,0
+Gemini 4 Neon,openhands,0.515,15.40,0
+Gemini Helium,claude-code,0.517,2.77,0
+Gemini Helium,agy,0.501,2.58,0
+Gemini Helium,pi,0.481,2.30,0
+Gemini Helium,opencode,0.482,2.65,0
+Gemini Helium,hermes,0.522,2.73,0
+Gemini Helium,codex,0.479,4.64,0
+Gemini Helium,openhands,0.511,3.37,0
+Gemini 4 Carbon,claude-code,0.553,17.71,0
+Gemini 4 Carbon,agy,0.538,5.10,0
+Gemini 4 Carbon,pi,0.449,13.48,0
+Gemini 4 Carbon,opencode,0.492,11.88,0
+Gemini 4 Carbon,hermes,0.507,15.49,0
+Gemini 4 Carbon,codex,0.507,12.55,0
+Gemini 4 Carbon,openhands,0.281,22.68,0
+Gemini 4 Hydrogen,claude-code,0.492,3.99,0
+Gemini 4 Hydrogen,agy,0.461,4.60,0
+Gemini 4 Hydrogen,pi,0.502,3.82,0
+Gemini 4 Hydrogen,opencode,0.501,3.64,0
+Gemini 4 Hydrogen,hermes,0.502,7.56,0
+Gemini 4 Hydrogen,codex,0.460,23.21,0
+Gemini 4 Hydrogen,openhands,0.301,14.98,0
+Gemini 4 Argon,claude-code,0.473,7.62,0
+Gemini 4 Argon,agy,0.439,6.36,0
+Gemini 4 Argon,pi,0.471,5.29,0
+Gemini 4 Argon,opencode,0.406,6.49,0
+Gemini 4 Argon,hermes,0.454,7.00,0
+Gemini 4 Argon,codex,0.431,7.00,0
+Gemini 4 Argon,openhands,0.350,7.23,0
+Gemini 3.8 Flash,claude-code,0.303,2.43,0
+Gemini 3.8 Flash,agy,0.243,2.68,0
+Gemini 3.8 Flash,pi,0.270,2.24,0
+Gemini 3.8 Flash,opencode,0.261,2.06,0
+Gemini 3.8 Flash,hermes,0.186,2.26,0
+Gemini 3.8 Flash,codex,0.272,3.56,0
+Gemini 3.8 Flash,openhands,0.265,3.20,0
+Gemini 3.1 Pro,claude-code,0.135,4.61,0
+Gemini 3.1 Pro,agy,0.135,2.70,0
+Gemini 3.1 Pro,pi,0.126,3.19,0
+Gemini 3.1 Pro,opencode,0.118,2.91,0
+Gemini 3.1 Pro,hermes,0.131,2.92,0
+Gemini 3.1 Pro,codex,0.133,4.40,0
+Gemini 3.1 Pro,openhands,0.126,6.93,0
+Claude Opus 5.5,claude-code,0.551,17.30,0
+Claude Opus 5.5,agy,0.496,42.32,1
+Claude Opus 5.5,pi,0.474,13.29,0
+Claude Opus 5.5,opencode,0.492,11.87,0
+Claude Opus 5.5,hermes,0.526,17.17,0
+Claude Opus 5.5,codex,0.549,30.38,0
+Claude Opus 5.5,openhands,0.525,14.72,0
+GLM 5.2,claude-code,0.231,19.17,0
+GLM 5.2,agy,0.214,12.71,1
+GLM 5.2,pi,0.213,16.25,0
+GLM 5.2,opencode,0.252,,0
+GLM 5.2,hermes,0.238,11.71,0
+GLM 5.2,codex,0.260,14.14,0
+GLM 5.2,openhands,0.221,18.77,0
+gpt-oss 120B,claude-code,0.042,0.096,0
+gpt-oss 120B,agy,0.036,,0
+gpt-oss 120B,pi,0.043,0.13,0
+gpt-oss 120B,opencode,0.039,0.15,0
+gpt-oss 120B,hermes,0.045,0.17,0
+gpt-oss 120B,codex,0.038,0.21,0
+gpt-oss 120B,openhands,0.036,0.15,0
+Gemma 4 26B,claude-code,0.035,0.50,0
+Gemma 4 26B,agy,0.052,0.21,1
+Gemma 4 26B,pi,0.033,0.28,0
+Gemma 4 26B,opencode,0.040,0.42,0
+Gemma 4 26B,hermes,0.029,0.26,0
+Gemma 4 26B,codex,0.007,0.14,0
+Gemma 4 26B,openhands,0.053,0.84,0
+Llama 4 Maverick,claude-code,0.004,0.084,0
+Llama 4 Maverick,agy,0.001,0.060,1
+Llama 4 Maverick,pi,0.007,0.090,0
+Llama 4 Maverick,opencode,0.000,0.004,0
+Llama 4 Maverick,hermes,0.002,0.061,0
+Llama 4 Maverick,codex,0.000,0.086,0
+Llama 4 Maverick,openhands,0.007,0.19,0

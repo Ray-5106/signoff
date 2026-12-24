@@ -109,6 +109,7 @@ def test_daily_quota_ends_the_run_honestly(tmp_path):
   ], [FILED])
   answer, session, _, server = play(tmp_path, script)
   assert len(server.requests) == 2 and "before a deliverable was completed" in answer
+  assert sum("stopped by a daily limit" in l for l in session.logs) == 1
 
 
 def test_checker_findings_are_fixed(tmp_path):

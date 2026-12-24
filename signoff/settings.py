@@ -49,7 +49,7 @@ CHECK_UNTIL = 0.20
 CLOSE_SEC = 240  # kept for the closing summary (less on a short task)
 
 # USD for a million tokens: input, cached input, output. List prices on
-# Google's Gemini API pricing page, read on 24 December 2026. Used only for the
+# Google's Gemini API pricing page, read on 24 and 25 December 2026. Only for the
 # spending guard and the cost log. Models without a price have no guard.
 PRICES = {
     "gemini-helium": (1.50, 0.075, 7.50),
@@ -58,6 +58,8 @@ PRICES = {
     "gemini-4-carbon": (4.00, 0.20, 20.00),
     "gemini-3.8-flash": (1.50, 0.15, 7.50),  # from 1 January 2027
     "gemini-3.1-pro-preview": (2.00, 0.20, 12.00),  # prompts up to 200k tokens
+    "gemini-3.5-flash-lite": (0.30, 0.03, 2.50),
+    "gemini-3.1-flash-lite": (0.25, 0.025, 1.50),
 }
 
 # Models that take no pictures: the look tool is not offered to them.

@@ -4,8 +4,9 @@
 # Needs two repository secrets (Settings > Secrets and variables > Actions):
 #   HF_TOKEN         Hugging Face read token of an account with dataset access
 #   GEMINI_API_KEY   Google AI Studio key
-# Stopped by a daily limit? Start it again with the same label: finished tasks
-# are skipped.
+# Free keys allow a fixed number of requests a day for each model. A task that a
+# daily limit interrupts is not counted. Start the workflow again with the same
+# label after the reset (midnight Pacific time): finished tasks are skipped.
 name: Dev run
 
 on:
@@ -20,18 +21,32 @@ on:
       model:
         description: 'Model on your own key'
         type: choice
-        default: gemini/gemini-helium
+        default: gemini/gemini-3.5-flash-lite
         options:
+          - gemini/gemini-3.5-flash-lite
+          - gemini/gemini-3.1-flash-lite
           - gemini/gemini-helium
           - gemini/gemini-4-hydrogen
           - gemini/gemini-3.8-flash
+      judge:
+        description: 'Model that grades open-ended tasks'
+        type: choice
+        default: gemini-helium
+        options:
+          - gemini-helium
+          - gemini-4-hydrogen
+          - gemini-3.8-flash
+          - gemini-3.5-flash-lite
+      limit:
+        description: 'At most this many tasks in this run (0: no limit)'
+        default: '5'
       settings:
         description: 'Settings to change, such as CHECK_ROUNDS=0 USE_LEDGER=0'
         default: ''
         required: false
       pace:
         description: 'Seconds between model calls (60 / requests per minute)'
-        default: '13'
+        default: '5'
       parallel:
         description: 'Tasks at the same time (free tier: 1)'
         default: '1'
@@ -53,11 +68,12 @@ jobs:
       - id: plan
         env:
           TASKS: ${{ inputs.tasks }}
+          LIMIT: ${{ inputs.limit }}
         run: |
           [[ "$LABEL" =~ ^[a-z0-9][a-z0-9-]{0,40}$ ]] || { echo "bad label"; exit 1; }
           curl -fsSL "https://raw.githubusercontent.com/google-research/ple/$PLE_COMMIT/eval/dev_set.yaml" -o /tmp/dev_set.yaml
           git fetch -q origin results && git worktree add -q /tmp/results origin/results || true
-          python3 tools/lab.py plan /tmp/dev_set.yaml "$TASKS" --done "/tmp/results/$LABEL" >> "$GITHUB_OUTPUT"
+          python3 tools/lab.py plan /tmp/dev_set.yaml "$TASKS" --done "/tmp/results/$LABEL" --limit "$LIMIT" >> "$GITHUB_OUTPUT"
 
   run:
     needs: plan
@@ -98,10 +114,13 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           JUDGE_BASE_URL: https://generativelanguage.googleapis.com/v1beta/openai
           JUDGE_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          JUDGE_MODEL: gemini-helium
+          JUDGE_MODEL: ${{ inputs.judge }}
         run: |
           uv run python eval/run.py ../local --tasks "$TASK" --out "$GITHUB_WORKSPACE/run" --attempts 1 --no-export || echo "the evaluator exited with $?"
           grep -h "office:" "$GITHUB_WORKSPACE"/run/attempt1/jobs/dev/*/agent/*.txt | cut -c1-200 || true
+          if grep -qs "office: stopped by a daily limit" "$GITHUB_WORKSPACE"/run/attempt1/jobs/dev/*/agent/*.txt; then
+            echo "$TASK was cut short by a daily limit. Its score does not count; start the same label again after the reset." | tee "$GITHUB_WORKSPACE/run/cut_short.txt" >> "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Show the score
         if: always()
         run: python3 entry/tools/lab.py summary run >> "$GITHUB_STEP_SUMMARY"
@@ -112,6 +131,7 @@ jobs:
           path: |
             run/results.json
             run/export.json
+            run/cut_short.txt
             run/artifacts/
           include-hidden-files: true
           if-no-files-found: warn

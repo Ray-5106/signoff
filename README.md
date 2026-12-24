@@ -42,10 +42,26 @@ uv run python -m kit check ../signoff
 
 ## Practice runs on the public dev set
 
-`.github/workflows/dev-run.yml` runs any dev task with your own API key on GitHub's free runners, grades it with the
+`.github/workflows/dev-run.yml` runs dev tasks with your own API key on GitHub's free runners, grades them with the
 official evaluator and saves scores on the `results` branch. It needs two repository secrets, `HF_TOKEN` and
-`GEMINI_API_KEY`. Start it from the Actions tab. A run stopped by a daily limit continues where it left off when it is
-started again with the same label.
+`GEMINI_API_KEY`. Start it from the Actions tab.
+
+**Mind the daily limit of a free key.** Google counts requests per day for each model; AI Studio shows your numbers on
+its rate limit page. Every step of the agent is one request, and the organisers' own published run needed 75 for a
+typical task (21 to 159). Users reported in late 2026 that free keys allow about 500 requests a day on the Flash-Lite
+models and about 20 on larger ones. So the workflow starts with Flash-Lite and five tasks at a time. A task that a
+daily limit interrupts is marked and never counted as a score. Start the workflow again with the same label after the
+reset (midnight Pacific time); finished tasks are skipped.
+
+## Before submitting
+
+1. Check that `model_api` in `submission.yaml` is on the contest's list of sponsored models. On 25 December 2026
+   Google's kit listed Gemini Helium, but the contest's own pages had not confirmed it. The safe alternative is one
+   line: `model_api: google-cloud/gemini-4-hydrogen`.
+2. Run **Finalize entry** from the Actions tab with the label to submit. It copies those files into `artifacts/`, runs
+   the kit's review and prints the 40-character commit code.
+3. Draw the figures with `python tools/figures.py --results RESULTS --label LABEL`, and check the numbers that the
+   write-up quotes from the public leaderboard with `python tools/compare_boards.py`.
 
 ## Settings
 

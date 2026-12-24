@@ -38,6 +38,8 @@ RETRY_HINT = re.compile(
     r"retry(?:Delay|[ _-]?after| in)\W{0,6}(\d+(?:\.\d+)?)\s*(ms|s|m)?", re.I
 )
 DAY_LIMIT = re.compile(r"PerDay|per day|daily limit", re.I)
+# Logged once; practice runs with this line are not counted as scores.
+DAY_OVER = "office: stopped by a daily limit of the model's API"
 READ_VERB = re.compile(
     r"(^|__|_)(get|list|read|search|find|fetch|view|show|query|describe|check"
     r"|count|export|download|open)(_|$)",
@@ -240,7 +242,9 @@ class Agent(engine.Agent):
       tries += 1
       text = str(failure)
       if tries > settings.MAX_RETRIES or DAY_LIMIT.search(text):
-        self.desk.quota_gone |= bool(DAY_LIMIT.search(text))
+        if DAY_LIMIT.search(text) and not self.desk.quota_gone:
+          self.desk.quota_gone = True
+          await self.session.log(DAY_OVER)
         raise failure
       wait = min(300.0, 5.0 * 2 ** (tries - 1)) * random.uniform(0.8, 1.2)
       hint = RETRY_HINT.search(text)

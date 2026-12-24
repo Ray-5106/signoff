@@ -1,5 +1,6 @@
 # Signoff: an agent harness that works like a design office.
 name: signoff
+# Confirm on the contest page before submitting. Safe alternative: google-cloud/gemini-4-hydrogen
 model_api: google-cloud/gemini-helium
 install: >-
   uv venv --python 3.12 /opt/harness/venv
