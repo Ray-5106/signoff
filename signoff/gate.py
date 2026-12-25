@@ -39,6 +39,12 @@ PLACEHOLDER_RE = re.compile(
 )
 XL_ERRORS = ("#REF!", "#DIV/0!", "#VALUE!", "#NAME?", "#N/A", "#NUM!")
 KEEP_BYTES = 150_000_000
+UNTOUCHED = (
+    "no file in the project folders has changed since the start, and work that is"
+    " not on disk counts for nothing: write the files the brief asks for (a file it"
+    " gave you may be a blank to complete) and declare them with deliverables. Only"
+    ' if the brief asks for no file at all, declare with drop ["none"]'
+)
 
 
 @dataclasses.dataclass
@@ -72,7 +78,8 @@ class Gate:
     self.items: dict[str, Item] = {}
     self.mentioned: list[str] = []  # names in the brief that did not exist
     self.dismissed: set[str] = set()
-    self.before: dict[str, str] = {}  # files that existed at the start
+    self.start: dict[str, str] | None = None  # every file at the start: digest
+    self.before: dict[str, str] = {}  # promised files as they were at the start
     self.good: dict[str, bytes] = {}  # the last version that passed
 
   # ---- what is promised
@@ -84,6 +91,51 @@ class Gate:
       base = posixpath.basename(name.rstrip("."))
       if base.lower() not in existing and base not in self.mentioned:
         self.mentioned.append(base)
+
+  async def fingerprint(self) -> dict[str, str] | None:
+    """Digest of every project file, or None when they cannot be listed."""
+    roots = [r for r in self.room.roots or [self.session.workdir] if r.strip("/")]
+    if not roots:
+      return None
+    where = " ".join(shlex.quote(r) for r in roots)
+    try:
+      result = await self.session.exec(
+          f"find {where} -xdev \\( -name '.?*' -o -name node_modules -o -name"
+          " __pycache__ -o -path /app/tools \\) -prune -o -type f -size -200M"
+          " -print0 2>/dev/null | head -z -n 3000 | xargs -0 -r sha256sum 2>/dev/null",
+          120,
+      )
+    except taskbridge.TaskError:
+      return None
+    if result.get("timed_out") or result.get("truncated"):
+      return None
+    found = {}
+    for line in result["output"].splitlines():
+      digest, _, path = line.partition("  ")
+      if len(digest) == 64 and path:
+        found[path] = digest
+    return found or None
+
+  async def remember_start(self) -> None:
+    """Notes what the project folders hold before any work is done."""
+    self.start = await self.fingerprint()
+
+  async def untouched(self) -> bool:
+    """Whether nothing was written in the project folders since the start."""
+    if self.start is None or self.dismissed:
+      return False
+    now = await self.fingerprint()
+    return now is not None and now == self.start
+
+  async def adopt(self) -> None:
+    """Treats what was written as promised when the engineer declared nothing."""
+    now = await self.fingerprint() if self.start is not None else None
+    changed = [
+        p for p, digest in (now or {}).items()
+        if self.start.get(p) != digest and MENTION_RE.fullmatch(posixpath.basename(p))
+    ]
+    if 0 < len(changed) <= 20:
+      await self.declare(changed)
 
   def absolute(self, path: str) -> str:
     path = str(path or "").strip()
@@ -112,12 +164,8 @@ class Gate:
           {str(k): [str(c) for c in v or []] for k, v in sheets.items()},
           [str(m) for m in spec.get("must_mention") or []],
       )
-      if path not in self.before:
-        try:
-          data = await self.room.bytes(path, True)
-          self.before[path] = hashlib.sha256(data).hexdigest()
-        except taskbridge.TaskError:
-          self.before[path] = ""
+      # as it was at the start, not now: the work may be done before it is declared
+      self.before[path] = (self.start or {}).get(path, "")
     for name in [drop] if isinstance(drop, str) else drop or []:
       self.items.pop(self.absolute(name), None)
       self.dismissed.add(posixpath.basename(str(name)).lower())
@@ -159,6 +207,8 @@ class Gate:
   async def check(self) -> Report:
     """Opens every promised file and lists what is wrong."""
     problems, facts, advice, seen, snapshot = [], [], [], set(), {}
+    if not self.items and await self.untouched():
+      return Report([UNTOUCHED], ["nothing was written"])
     if not self.items and not self.mentioned:
       return Report([], ["no files were promised"])
     for item in self.items.values():

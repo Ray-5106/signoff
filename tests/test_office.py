@@ -72,6 +72,56 @@ def test_stopping_early_is_sent_back(tmp_path):
   assert any("done" in l for l in session.logs)
 
 
+STARTER = """You are working in `{0}`. Complete the starter file
+`{0}/task.md` with the memo."""
+
+
+def test_an_untouched_starter_file_is_never_accepted_as_the_work(tmp_path):
+  # the brief names only a file that is already there, so no name is "missing"
+  script = fake_model.Script([{"text": "All done."}] * 3 + [
+      {"calls": [("write_file", {"path": "task.md", "content": MEMO})]},  # never declared
+      SUMMARY,
+      SUMMARY,
+  ], [FILED])
+  answer, session, folder, _ = play(tmp_path, script, brief=STARTER)
+  assert (folder / "task.md").read_text() == MEMO and answer == SUMMARY["text"].strip()
+  for turn in (1, 2, 3):
+    assert "has changed since the start" in last_user(script.seen["maker"][turn])
+  assert len(script.seen["maker"]) == 5  # accepted as soon as the work was there
+  assert len(script.seen["checker"]) == 1  # and checked, although never declared
+
+
+def test_work_declared_after_it_was_written_is_not_called_the_original(tmp_path):
+  script = fake_model.Script([
+      {"calls": [("write_file", {"path": "task.md", "content": MEMO})]},
+      {"calls": [("deliverables", {"action": "declare", "files": [{"path": "task.md"}]})]},
+      SUMMARY,
+  ], [FILED])
+  _, session, _, _ = play(tmp_path, script, brief=STARTER)
+  assert not any("sent back" in l for l in session.logs), session.logs
+
+
+def test_a_declared_starter_that_was_not_edited_is_sent_back(tmp_path):
+  script = fake_model.Script([
+      {"calls": [("deliverables", {"action": "declare", "files": [{"path": "task.md"}]})]},
+      {"text": "All done."},
+      {"calls": [("write_file", {"path": "task.md", "content": MEMO})]},
+      SUMMARY,
+  ], [FILED])
+  play(tmp_path, script, brief=STARTER)
+  assert "still the original file" in last_user(script.seen["maker"][2])
+
+
+def test_a_brief_without_files_can_be_closed(tmp_path):
+  script = fake_model.Script([
+      {"calls": [("deliverables", {"action": "declare", "drop": ["none"]})]},
+      SUMMARY,
+      SUMMARY,
+  ], [FILED])
+  _, session, _, _ = play(tmp_path, script, brief="Answer from the files in `{0}`: which footing width governs?")
+  assert sum("sent back" in l for l in session.logs) <= 1
+
+
 def test_a_dead_model_is_replaced_and_work_goes_on(tmp_path):
   script = fake_model.Script([
       {"calls": [DECLARE, ("ledger", {"action": "add_or_update", "rows": [

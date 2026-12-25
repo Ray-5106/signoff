@@ -157,6 +157,7 @@ def test_gate_notices_an_untouched_stub(desk):
   g = gate.Gate(session, room)
 
   async def flow():
+    await g.remember_start()
     await g.declare([{"path": "output/solution.py"}])
     assert "still the original" in (await g.check()).problems[0]
     stub.write_text("print('x'\n")

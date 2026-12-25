@@ -374,6 +374,8 @@ class Office:
         self.room.catalog() if self.room.docs else "(look with bash for project files)"
     )
     self.gate.read_brief(self.session.instruction)
+    if settings.USE_GATE:
+      await self.gate.remember_start()
     await self.session.log(
         f"office: {len(self.room.docs)} documents indexed,"
         f" {len(self.gate.mentioned)} file names expected"
@@ -423,6 +425,8 @@ class Office:
       if once not in self._shown:
         self._shown.add(once)
         issues.append(once)
+      elif not self.gate.dismissed:
+        await self.gate.adopt()
     report = await self.gate.check()
     issues += report.problems
     for point in report.advice + (
