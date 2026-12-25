@@ -41,6 +41,11 @@ def dev_set(path: pathlib.Path) -> dict[str, dict[str, str]]:
   return tasks
 
 
+def stand_in(model: str) -> bool:
+  """Whether a run used the scripted model, whose results are never scores."""
+  return model.endswith("/stand-in")
+
+
 def cut_short(results: pathlib.Path) -> bool:
   """Whether a daily limit ended the run: its score says nothing about the harness."""
   return (results.parent / "cut_short.txt").exists()
@@ -52,7 +57,10 @@ def measured(folder: pathlib.Path) -> set[str]:
   for file in folder.glob("*/results.json"):
     if cut_short(file):
       continue
-    for task in json.loads(file.read_text(encoding="utf-8"))["tasks"]:
+    data = json.loads(file.read_text(encoding="utf-8"))
+    if stand_in(data.get("model") or ""):
+      continue
+    for task in data["tasks"]:
       if task["measured"]:
         done.add(task["id"])
   return done
@@ -85,6 +93,8 @@ def localize(a) -> None:
   chosen = f"model_api: {a.model}"
   if a.model.startswith("bedrock/"):
     chosen = f"model_api: openai-compatible/{a.model.removeprefix('bedrock/')}\nmodel_base_url: {BEDROCK}"
+  elif a.model == "stand-in":  # tools/plumbing_model.py; the real address is given to eval/run.py
+    chosen = "model_api: openai-compatible/stand-in\nmodel_base_url: https://stand-in.example.org/v1"
   text = re.sub(r"(?m)^model_api:.*$", chosen, path.read_text(encoding="utf-8"))
   changes = dict(p.split("=", 1) for p in a.settings.split() if "=" in p)
   if a.pace:
@@ -122,9 +132,10 @@ def rows(folder: pathlib.Path) -> list[dict]:
   for file in sorted(folder.rglob("results.json")):
     data = json.loads(file.read_text(encoding="utf-8"))
     cut = cut_short(file)
+    fake = stand_in(data.get("model") or "")
     for task in data["tasks"]:
       row = {
-          "task": task["id"], "score": task["score"], "measured": task["measured"] and not cut,
+          "task": task["id"], "score": task["score"], "measured": task["measured"] and not cut and not fake,
           "status": "daily limit, run again" if cut else task["status"], "minutes": round((task["seconds"] or 0) / 60, 1),
           "tokens": task["tokens"], "model": data["model"], "judge": data["judge_model"],
           "usd": dollars(data["model"], task["tokens"]),

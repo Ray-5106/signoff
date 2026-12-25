@@ -59,6 +59,18 @@ def test_practice_copies_point_at_the_chosen_provider(tmp_path, monkeypatch, cap
   capsys.readouterr()
 
 
+def test_the_stand_in_model_never_gives_a_score(tmp_path, monkeypatch, capsys):
+  save(tmp_path, "whole", 0.6)
+  file = tmp_path / "whole" / "results.json"
+  file.write_text(json.dumps({**json.loads(file.read_text()), "model": "openai-compatible/stand-in"}))
+  assert lab.measured(tmp_path) == set()
+  assert "| whole | not measured |" in lab.table(tmp_path) and "Mean" not in lab.table(tmp_path)
+  monkeypatch.setattr(sys, "argv", ["lab.py", "localize", str(ROOT), str(tmp_path / "copy"), "--model", "stand-in"])
+  lab.main()
+  assert "model_api: openai-compatible/stand-in" in (tmp_path / "copy" / "submission.yaml").read_text().splitlines()
+  capsys.readouterr()
+
+
 def test_list_price_counts_cached_tokens_once():
   tokens = {"input": 1_000_000, "cache": 500_000, "output": 10_000}
   assert lab.dollars("gemini/gemini-3.5-flash-lite", tokens) == pytest.approx(0.19)
